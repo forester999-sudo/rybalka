@@ -15,7 +15,9 @@
   color-scheme:light;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+body{overflow-x:clip}
+.wrap>*{min-width:0;max-width:100%}
 body{margin:0;background:#b9b7b2 url("linen.jpg") repeat;background-size:480px 480px;color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 [hidden]{display:none!important}
@@ -32,7 +34,8 @@ h1{font-family:"Lobster",var(--display);font-weight:400;font-size:clamp(34px,10.
 .logo svg{width:72%;height:72%}
 .sub{color:var(--ink-muted);margin:4px 0 0;font-size:17px;font-weight:600}
 .stats{display:flex;flex-wrap:wrap;gap:8px 18px;font-variant-numeric:tabular-nums}
-.stat b{display:block;font-family:var(--display);font-size:25px;font-weight:700}
+.stat{min-width:0;max-width:100%}
+.stat b{overflow-wrap:anywhere;display:block;font-family:var(--display);font-size:25px;font-weight:700}
 .stat span{font-size:14px;font-weight:600;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.06em}
 .block{background:var(--surface);color:var(--fg);border:1px solid #5a1222;border-radius:12px}
 form.entry{padding:18px;display:grid;gap:14px}
@@ -75,7 +78,10 @@ td.ops{white-space:nowrap;text-align:right}
 .confirm{display:inline-flex;gap:6px;align-items:center;font-size:13px}
 .backup{padding:16px 18px;display:grid;gap:10px}
 .backup p{margin:0;color:var(--muted);font-size:14px}
-.wxwrap{display:grid;gap:10px;margin-bottom:-8px}
+.wrap{grid-template-columns:minmax(0,1fr)}
+.wxwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:-8px}
+.wx{min-width:0}
+.wxbtn{flex:none}
 .wx{display:flex;align-items:stretch;gap:8px}
 .wx svg{width:26px;height:26px;flex:none}
 .wxlink{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--fg);background:var(--surface);border:1px solid #5a1222;border-radius:12px;padding:8px 14px;min-height:52px}
@@ -97,9 +103,9 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
 @media (max-width:640px){
   table{min-width:0}
   thead{display:none}
-  tr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:14px;border-bottom:1px solid var(--line)}
+  tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:14px;border-bottom:1px solid var(--line)}
   tbody tr:last-child{border-bottom:0}
-  td{border:0;padding:2px 0}
+  td{border:0;padding:2px 0;overflow-wrap:anywhere;min-width:0}
   td.date{grid-column:1}
   td.ops{grid-column:2;grid-row:1}
   td:not(.date):not(.ops){grid-column:1/-1}

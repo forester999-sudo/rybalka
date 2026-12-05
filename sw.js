@@ -1,5 +1,5 @@
 // Календарь рыбалок: работа без интернета
-const V = "rybalka-v1";
+const V = "rybalka-v2";
 const CORE = ["./", "./index.html", "./manifest.json", "./icon.png", "./linen.jpg"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -12,7 +12,7 @@ self.addEventListener("fetch", e => {
   if (r.method !== "GET") return;
   const u = new URL(r.url);
   if (r.mode === "navigate") {
-    e.respondWith(fetch(r).then(res => { const cp = res.clone(); caches.open(V).then(c => c.put("./index.html", cp)); return res; })
+    e.respondWith(fetch(r, {cache: "no-store"}).then(res => { const cp = res.clone(); caches.open(V).then(c => c.put("./index.html", cp)); return res; })
       .catch(() => caches.match("./index.html")));
     return;
   }
