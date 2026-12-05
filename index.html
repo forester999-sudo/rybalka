@@ -181,8 +181,8 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
       <div class="wide pfield">
         <span class="lbl">Фото</span>
         <div class="pgrid" id="pPending"></div>
-        <label class="btnlike padd" for="pFile">＋ Добавить фото</label>
-        <input type="file" id="pFile" class="vh" accept="image/*" multiple>
+        <label class="btnlike padd" for="pFile" id="pAdd">＋ Добавить фото</label>
+        <input type="file" id="pFile" class="vh" accept="image/*">
         <span class="msg" id="pMsg"></span>
       </div>
     </div>
@@ -272,18 +272,22 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
     pending.forEach((p,i)=>{ const b=el("div","pth"); const im=document.createElement("img"); im.alt="Фото "+(i+1); im.src=p.url; b.appendChild(im);
       const x=el("button","x","×"); x.type="button"; x.setAttribute("aria-label","Убрать фото"); x.onclick=()=>{ if(p.blob) URL.revokeObjectURL(p.url); else removed.push(p.id); pending.splice(i,1); renderPending(); };
       b.appendChild(x); g.appendChild(b); });
+    $("pAdd").textContent=pending.length?"Заменить фото":"＋ Добавить фото";
   }
   function clearPending(){ pending.forEach(p=>{ if(p.blob) URL.revokeObjectURL(p.url); }); pending=[]; removed=[]; renderPending(); pMsg(""); }
   $("pFile").addEventListener("change",async e=>{
-    const files=[...(e.target.files||[])]; e.target.value=""; if(!files.length) return;
-    pMsg("Обрабатываю фото…"); let bad=0;
-    for(const f of files){ try{ const blob=await shrink(f); pending.push({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),blob,url:URL.createObjectURL(blob)}); }catch(_){ bad++; } }
-    renderPending(); pMsg(bad?"Не удалось открыть фото: "+bad+". Попробуйте другое.":"", !!bad);
+    const f=e.target.files&&e.target.files[0]; e.target.value=""; if(!f) return;
+    pMsg("Обрабатываю фото…");
+    try{ const blob=await shrink(f);
+      for(const p of pending){ if(p.blob) URL.revokeObjectURL(p.url); else removed.push(p.id); }
+      pending=[{id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),blob,url:URL.createObjectURL(blob)}];
+      renderPending(); pMsg("");
+    }catch(_){ pMsg("Не удалось открыть это фото. Попробуйте другое.",true); }
   });
 
   // Просмотр фото на весь экран
   let vList=[], vI=0;
-  async function showV(){ $("vCount").textContent=(vI+1)+" из "+vList.length; $("vImg").src=await photoUrl(vList[vI]); $("vPrev").disabled=vI===0; $("vNext").disabled=vI===vList.length-1; }
+  async function showV(){ const many=vList.length>1; $("vCount").textContent=many?(vI+1)+" из "+vList.length:""; $("vPrev").hidden=$("vNext").hidden=!many; $("vImg").src=await photoUrl(vList[vI]); $("vPrev").disabled=vI===0; $("vNext").disabled=vI===vList.length-1; }
   function openViewer(list,i){ vList=list; vI=i; $("viewer").hidden=false; document.body.style.overflow="hidden"; showV(); $("vClose").focus(); }
   function closeViewer(){ $("viewer").hidden=true; document.body.style.overflow=""; $("vImg").removeAttribute("src"); }
   $("vClose").onclick=closeViewer;
