@@ -79,6 +79,25 @@ td.ops{white-space:nowrap;text-align:right}
 .backup{padding:16px 18px;display:grid;gap:10px}
 .backup p{margin:0;color:var(--muted);font-size:14px}
 .wrap{grid-template-columns:minmax(0,1fr)}
+.pfield{display:grid;gap:8px}
+.pfield .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.pgrid{display:flex;flex-wrap:wrap;gap:8px}
+.pgrid:empty{display:none}
+.pth{position:relative;width:76px;height:76px;border-radius:8px;overflow:hidden;background:#4d1220;flex:none}
+.pth img{width:100%;height:100%;object-fit:cover;display:block}
+.pth .x{position:absolute;top:3px;right:3px;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;justify-content:center;background:rgba(0,0,0,.6);border:0;color:#fff;font-size:16px;line-height:1}
+.padd{justify-self:start;font-size:15px;text-transform:none;letter-spacing:0}
+td.ph{min-width:0}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px}
+.thumbs button{width:56px;height:56px;min-height:0;padding:0;border:0;border-radius:6px;overflow:hidden;background:#4d1220}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.viewer{position:fixed;inset:0;z-index:50;background:rgba(10,4,6,.97);display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  padding:calc(env(safe-area-inset-top,0px) + 8px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px));color:#fff}
+.viewer .vbar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.viewer .vimg{min-height:0;display:grid;place-items:center;touch-action:pan-y}
+.viewer img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px}
+.viewer button{color:#fff;border-color:rgba(255,255,255,.35)}
+.viewer .vnav{display:flex;justify-content:center;gap:16px}
 .wxwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:-8px}
 .wx{min-width:0}
 .wxbtn{flex:none}
@@ -111,6 +130,7 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
   td:not(.date):not(.ops){grid-column:1/-1}
   td[data-l]:not(.date):not(.ops)::before{content:attr(data-l) ": ";color:var(--muted);font-weight:400;font-size:13px}
   td.notes{max-width:none}
+  td.notes:empty,td.ph:empty{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -158,6 +178,13 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
       <label>Наживка<input type="text" id="fBait" list="baits" placeholder="мотыль, блесна"></label>
       <label class="wide">Улов<input type="text" id="fCatch" placeholder="5 окуней, 1 щука ~1,2 кг"></label>
       <label class="wide">Примечания<textarea id="fNotes" placeholder="Клевало с 7 до 9 у камыша"></textarea></label>
+      <div class="wide pfield">
+        <span class="lbl">Фото</span>
+        <div class="pgrid" id="pPending"></div>
+        <label class="btnlike padd" for="pFile">＋ Добавить фото</label>
+        <input type="file" id="pFile" class="vh" accept="image/*" multiple>
+        <span class="msg" id="pMsg"></span>
+      </div>
     </div>
     <div class="actions">
       <button type="submit" class="primary" id="saveBtn">Добавить запись</button>
@@ -173,7 +200,7 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
 
   <div class="tablebox block">
     <table>
-      <thead><tr><th>Дата</th><th>Водоём</th><th>Погода</th><th>Наживка</th><th>Улов</th><th>Примечания</th><th></th></tr></thead>
+      <thead><tr><th>Дата</th><th>Водоём</th><th>Погода</th><th>Наживка</th><th>Улов</th><th>Примечания</th><th>Фото</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <div class="empty" id="empty">Пока нет ни одной записи. Заполните форму выше и нажмите «Добавить запись».</div>
@@ -188,6 +215,12 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
     </div>
     <p class="msg" id="bkMsg" aria-live="polite"></p>
   </section>
+
+  <div class="viewer" id="viewer" hidden role="dialog" aria-label="Фото">
+    <div class="vbar"><span id="vCount"></span><button type="button" id="vClose">Закрыть</button></div>
+    <div class="vimg" id="vImgBox"><img id="vImg" alt="Фото с рыбалки"></div>
+    <div class="vnav"><button type="button" id="vPrev">‹ Назад</button><button type="button" id="vNext">Вперёд ›</button></div>
+  </div>
 
   <footer class="foot">IGORYCH &amp; Company//БЕЛКА-fishing//forester99955@gmail.com</footer>
 </div>
@@ -212,6 +245,55 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
   function bkMsg(t,err){ const m=$("bkMsg"); m.textContent=t||""; m.className="msg"+(err?" err":""); }
   function el(tag,cls,text,label){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; if(label) e.dataset.l=label; return e; }
 
+  // Фото: хранятся в памяти телефона (IndexedDB), в записи — только их номера
+  let dbp=null;
+  function idb(){ if(!dbp) dbp=new Promise((res,rej)=>{ try{ const r=indexedDB.open("rybalka",1);
+      r.onupgradeneeded=()=>{ const s=r.result.createObjectStore("photos",{keyPath:"id"}); s.createIndex("trip","tripId"); };
+      r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); return dbp; }
+  async function tx(mode,fn){ const d=await idb(); return new Promise((res,rej)=>{ const t=d.transaction("photos",mode), s=t.objectStore("photos"); let out; const r=fn(s); if(r) r.onsuccess=()=>{out=r.result;}; t.oncomplete=()=>res(out); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); }); }
+  const pPut=rec=>tx("readwrite",s=>s.put(rec));
+  const pGet=id=>tx("readonly",s=>s.get(id));
+  const pDel=id=>tx("readwrite",s=>s.delete(id));
+  const pAll=()=>tx("readonly",s=>s.getAll());
+  const urls=new Map();
+  async function photoUrl(id){ if(urls.has(id)) return urls.get(id); try{ const r=await pGet(id); if(!r) return ""; const u=URL.createObjectURL(r.blob); urls.set(id,u); return u; }catch(e){ return ""; } }
+  function dropUrl(id){ const u=urls.get(id); if(u){ URL.revokeObjectURL(u); urls.delete(id); } }
+  function shrink(file){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{ const M=1600, k=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight)); const c=document.createElement("canvas");
+      c.width=Math.round(img.naturalWidth*k); c.height=Math.round(img.naturalHeight*k); c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(u); c.toBlob(b=>b?res(b):rej(new Error("blob")),"image/jpeg",0.82); };
+    img.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error("decode")); }; img.src=u; }); }
+
+  // Фото в форме: pending = [{id, blob?, url}] ; removed = ids существующих, которые убрали
+  let pending=[], removed=[];
+  function pMsg(t,err){ const m=$("pMsg"); m.textContent=t||""; m.className="msg"+(err?" err":""); }
+  function renderPending(){
+    const g=$("pPending"); g.textContent="";
+    pending.forEach((p,i)=>{ const b=el("div","pth"); const im=document.createElement("img"); im.alt="Фото "+(i+1); im.src=p.url; b.appendChild(im);
+      const x=el("button","x","×"); x.type="button"; x.setAttribute("aria-label","Убрать фото"); x.onclick=()=>{ if(p.blob) URL.revokeObjectURL(p.url); else removed.push(p.id); pending.splice(i,1); renderPending(); };
+      b.appendChild(x); g.appendChild(b); });
+  }
+  function clearPending(){ pending.forEach(p=>{ if(p.blob) URL.revokeObjectURL(p.url); }); pending=[]; removed=[]; renderPending(); pMsg(""); }
+  $("pFile").addEventListener("change",async e=>{
+    const files=[...(e.target.files||[])]; e.target.value=""; if(!files.length) return;
+    pMsg("Обрабатываю фото…"); let bad=0;
+    for(const f of files){ try{ const blob=await shrink(f); pending.push({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),blob,url:URL.createObjectURL(blob)}); }catch(_){ bad++; } }
+    renderPending(); pMsg(bad?"Не удалось открыть фото: "+bad+". Попробуйте другое.":"", !!bad);
+  });
+
+  // Просмотр фото на весь экран
+  let vList=[], vI=0;
+  async function showV(){ $("vCount").textContent=(vI+1)+" из "+vList.length; $("vImg").src=await photoUrl(vList[vI]); $("vPrev").disabled=vI===0; $("vNext").disabled=vI===vList.length-1; }
+  function openViewer(list,i){ vList=list; vI=i; $("viewer").hidden=false; document.body.style.overflow="hidden"; showV(); $("vClose").focus(); }
+  function closeViewer(){ $("viewer").hidden=true; document.body.style.overflow=""; $("vImg").removeAttribute("src"); }
+  $("vClose").onclick=closeViewer;
+  $("vPrev").onclick=()=>{ if(vI>0){ vI--; showV(); } };
+  $("vNext").onclick=()=>{ if(vI<vList.length-1){ vI++; showV(); } };
+  $("vImgBox").addEventListener("click",e=>{ if(e.target.id==="vImgBox") closeViewer(); });
+  let sx=null; $("vImgBox").addEventListener("touchstart",e=>{ sx=e.touches[0].clientX; },{passive:true});
+  $("vImgBox").addEventListener("touchend",e=>{ if(sx==null) return; const dx=e.changedTouches[0].clientX-sx; sx=null; if(dx<-40) $("vNext").click(); else if(dx>40) $("vPrev").click(); });
+  addEventListener("keydown",e=>{ if($("viewer").hidden) return; if(e.key==="Escape") closeViewer(); else if(e.key==="ArrowLeft") $("vPrev").click(); else if(e.key==="ArrowRight") $("vNext").click(); });
+
   function render(){
     const q = $("q").value.trim().toLowerCase();
     const list = trips.filter(t => !q || [t.water,t.weather,t.bait,t.catch,t.notes,t.date].join(" ").toLowerCase().includes(q));
@@ -224,6 +306,13 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
       tr.appendChild(el("td",null,t.bait||"—","Наживка"));
       tr.appendChild(el("td","catch"+(t.catch?"":" none"),t.catch||"без улова","Улов"));
       tr.appendChild(el("td","notes",t.notes||"","Примечания"));
+      const ph=el("td","ph");
+      const ids=Array.isArray(t.photos)?t.photos:[];
+      if(ids.length){ const box=el("div","thumbs");
+        ids.forEach((pid,i)=>{ const b=el("button"); b.type="button"; b.setAttribute("aria-label","Открыть фото "+(i+1)); const im=document.createElement("img"); im.alt=""; b.appendChild(im); b.onclick=()=>openViewer(ids,i);
+          photoUrl(pid).then(u=>{ if(u) im.src=u; else b.remove(); }); box.appendChild(b); });
+        ph.appendChild(box); }
+      tr.appendChild(ph);
       const ops=el("td","ops");
       if(confirmId===t.id){
         const c=el("span","confirm","Удалить?");
@@ -252,66 +341,87 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
   }
   function fill(id,vals){ const dl=$(id); dl.textContent=""; [...new Set(vals.filter(Boolean))].slice(0,40).forEach(v=>{const o=document.createElement("option");o.value=v;dl.appendChild(o);}); }
 
-  function startEdit(t){
+  async function startEdit(t){
+    clearPending();
     editingId=t.id; confirmId=null;
     for(const k in F) F[k].value=t[k]||"";
     $("formTitle").textContent="Правка записи"; $("saveBtn").textContent="Сохранить изменения"; $("cancelEdit").hidden=false;
     msg(""); $("form").scrollIntoView({behavior:"smooth",block:"start"}); F.water.focus({preventScroll:true}); render();
+    for(const pid of (t.photos||[])){ const u=await photoUrl(pid); if(u&&editingId===t.id) pending.push({id:pid,url:u}); }
+    renderPending();
   }
   function resetForm(){
-    editingId=null; for(const k in F) F[k].value=""; F.date.value=today();
+    editingId=null; for(const k in F) F[k].value=""; F.date.value=today(); clearPending();
     $("formTitle").textContent="Новая запись"; $("saveBtn").textContent="Добавить запись"; $("cancelEdit").hidden=true;
   }
   $("cancelEdit").onclick=()=>{resetForm();msg("");render();};
 
-  $("form").addEventListener("submit", e=>{
+  $("form").addEventListener("submit", async e=>{
     e.preventDefault();
     const data={}; for(const k in F) data[k]=F[k].value.trim();
     if(!data.date){ msg("Укажите дату.",true); F.date.focus(); return; }
     if(!data.water){ msg("Укажите водоём.",true); F.water.focus(); return; }
     const now=new Date().toISOString(); data.updatedAt=now;
+    const tripId=editingId||newId();
+    const btn=$("saveBtn"); btn.disabled=true;
+    try{ for(const p of pending) if(p.blob){ await pPut({id:p.id,tripId,blob:p.blob,createdAt:now}); delete p.blob; urls.set(p.id,p.url); } }
+    catch(err){ btn.disabled=false; msg("Не удалось сохранить фото: память телефона переполнена или недоступна. Запись не сохранена.",true); return; }
+    data.photos=pending.map(p=>p.id);
     const before=JSON.stringify(trips);
     if(editingId){ const i=trips.findIndex(t=>t.id===editingId); if(i>=0) trips[i]=Object.assign({},trips[i],data); }
-    else trips.push(Object.assign({id:newId(),createdAt:now},data));
+    else trips.push(Object.assign({id:tripId,createdAt:now},data));
     sortTrips();
+    btn.disabled=false;
     if(!persist()){ trips=JSON.parse(before); msg("Не удалось сохранить: память телефона недоступна или переполнена.",true); render(); return; }
+    for(const id of removed){ dropUrl(id); pDel(id).catch(()=>{}); }
+    removed=[]; pending=[];
     msg(editingId?"Изменения сохранены.":"Запись добавлена.");
     resetForm(); render();
   });
 
   function remove(id){
     confirmId=null;
+    const t=trips.find(x=>x.id===id);
     trips=trips.filter(t=>t.id!==id);
-    persist(); if(editingId===id) resetForm(); msg("Запись удалена."); render();
+    persist(); if(t&&t.photos) for(const pid of t.photos){ dropUrl(pid); pDel(pid).catch(()=>{}); }
+    if(editingId===id) resetForm(); msg("Запись удалена."); render();
   }
 
   $("q").addEventListener("input",render);
 
-  // Резервная копия
+  // Резервная копия (вместе с фото)
+  const toDataUrl=blob=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsDataURL(blob); });
   $("bkSave").onclick=async()=>{
-    const data=JSON.stringify({app:"rybalka",version:1,savedAt:new Date().toISOString(),trips},null,1);
+    bkMsg("Готовлю файл…");
+    let photos=[]; try{ const used=new Set(trips.flatMap(t=>t.photos||[])); for(const p of await pAll()) if(used.has(p.id)) photos.push({id:p.id,tripId:p.tripId,data:await toDataUrl(p.blob)}); }catch(e){}
+    const data=JSON.stringify({app:"rybalka",version:2,savedAt:new Date().toISOString(),trips,photos});
     const name="Рыбалки "+today()+".json";
     try{
       const file=new File([data],name,{type:"application/json"});
-      if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:name}); bkMsg("Готово. Выберите «Сохранить в Файлы» или отправьте файл себе."); return; }
-    }catch(e){ if(e&&e.name==="AbortError") return; }
-    try{ const u=URL.createObjectURL(new Blob([data],{type:"application/json"})),a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); bkMsg("Файл сохранён в «Загрузки»."); }
+      if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:name}); bkMsg("Готово. Выберите «Сохранить в Файлы» или отправьте файл себе. Фото в файле: "+photos.length+"."); return; }
+    }catch(e){ if(e&&e.name==="AbortError"){ bkMsg(""); return; } }
+    try{ const u=URL.createObjectURL(new Blob([data],{type:"application/json"})),a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); bkMsg("Файл сохранён в «Загрузки». Фото в файле: "+photos.length+"."); }
     catch(e){ bkMsg("Не получилось сохранить файл.",true); }
   };
   $("bkFile").addEventListener("change",e=>{
     const f=e.target.files&&e.target.files[0]; if(!f) return;
     const rd=new FileReader();
-    rd.onload=()=>{
+    rd.onload=async()=>{
       let o; try{ o=JSON.parse(rd.result); }catch(_){ bkMsg("Этот файл не похож на копию рыбалок. Выберите файл, сохранённый из этого приложения.",true); return; }
       const arr=Array.isArray(o)?o:(o&&Array.isArray(o.trips)?o.trips:null);
       if(!arr){ bkMsg("В файле нет записей о рыбалках.",true); return; }
+      bkMsg("Загружаю…");
+      let pOk=0;
+      if(o&&Array.isArray(o.photos)) for(const p of o.photos){ try{ if(!p||!p.id||typeof p.data!=="string"||!p.data.startsWith("data:image/")) continue;
+        const blob=await (await fetch(p.data)).blob(); await pPut({id:String(p.id),tripId:String(p.tripId||""),blob,createdAt:new Date().toISOString()}); dropUrl(String(p.id)); pOk++; }catch(_){} }
       const byId=new Map(trips.map(t=>[t.id,t])); let added=0;
       for(const t of arr){ if(!t||typeof t!=="object"||!t.date) continue;
         const clean={id:String(t.id||newId())}; for(const k of ["date","water","weather","bait","catch","notes","createdAt","updatedAt"]) if(t[k]!=null) clean[k]=String(t[k]);
+        if(Array.isArray(t.photos)) clean.photos=t.photos.map(String);
         if(!byId.has(clean.id)) added++; byId.set(clean.id,clean); }
       trips=[...byId.values()]; sortTrips();
       if(!persist()){ bkMsg("Не удалось сохранить записи из файла.",true); load(); render(); return; }
-      bkMsg("Загружено из файла. Новых записей: "+added+"."); render();
+      bkMsg("Загружено из файла. Новых записей: "+added+", фото: "+pOk+"."); render();
     };
     rd.readAsText(f); e.target.value="";
   });
