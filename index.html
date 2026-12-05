@@ -206,11 +206,6 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
     <datalist id="waters"></datalist><datalist id="baits"></datalist>
   </form>
 
-  <div class="tools">
-    <input type="search" id="q" placeholder="Поиск по водоёму, наживке, улову…" aria-label="Поиск">
-    <span class="msg" id="count"></span>
-  </div>
-
   <div class="tablebox block">
     <table>
       <thead><tr><th>Дата</th><th>Водоём</th><th>Погода</th><th>Наживка</th><th>Улов</th><th>Координаты</th><th>Примечания</th><th>Фото</th><th></th></tr></thead>
@@ -328,7 +323,7 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
   addEventListener("keydown",e=>{ if($("viewer").hidden) return; if(e.key==="Escape") closeViewer(); else if(e.key==="ArrowLeft") $("vPrev").click(); else if(e.key==="ArrowRight") $("vNext").click(); });
 
   function render(){
-    const q = $("q").value.trim().toLowerCase();
+    const q = "";
     const list = trips.filter(t => !q || [t.water,t.weather,t.bait,t.catch,t.notes,t.date,t.coords].join(" ").toLowerCase().includes(q));
     const tb = $("rows"); tb.textContent="";
     for(const t of list){
@@ -365,7 +360,6 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
     else if(!trips.length){ emp.hidden=false; emp.textContent="Пока нет ни одной записи. Заполните форму выше и нажмите «Добавить запись»."; }
     else if(!list.length){ emp.hidden=false; emp.textContent="Ничего не найдено по запросу."; }
     else emp.hidden=true;
-    $("count").textContent = q ? "Найдено: "+list.length+" из "+trips.length : "";
     $("sTrips").textContent=trips.length;
     const y=String(new Date().getFullYear());
     $("sYear").textContent=trips.filter(t=>(t.date||"").startsWith(y)).length;
@@ -422,7 +416,6 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
     if(editingId===id) resetForm(); msg("Запись удалена."); render();
   }
 
-  $("q").addEventListener("input",render);
 
   // Резервная копия (вместе с фото)
   const toDataUrl=blob=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsDataURL(blob); });
