@@ -79,6 +79,13 @@ td.ops{white-space:nowrap;text-align:right}
 .backup{padding:16px 18px;display:grid;gap:10px}
 .backup p{margin:0;color:var(--muted);font-size:14px}
 .wrap{grid-template-columns:minmax(0,1fr)}
+.gfield{display:grid;gap:5px}
+.gfield>label{display:block}
+.grow{display:flex;gap:8px}
+.grow input{flex:1;min-width:0}
+.grow button{flex:none;border-color:#fff;color:#fff}
+td.geo{white-space:nowrap}
+td.geo a{color:var(--catch);text-underline-offset:3px}
 .pfield{display:grid;gap:8px}
 .pfield .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .pgrid{display:flex;flex-wrap:wrap;gap:8px}
@@ -130,7 +137,8 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
   td:not(.date):not(.ops){grid-column:1/-1}
   td[data-l]:not(.date):not(.ops)::before{content:attr(data-l) ": ";color:var(--muted);font-weight:400;font-size:13px}
   td.notes{max-width:none}
-  td.notes:empty,td.ph:empty{display:none}
+  td.notes:empty,td.ph:empty,td.geo:empty{display:none}
+  td.geo{white-space:normal}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -177,6 +185,11 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
       <label>Погода<input type="text" id="fWeather" placeholder="+8°, пасмурно, ветер З 3 м/с"></label>
       <label>Наживка<input type="text" id="fBait" list="baits" placeholder="мотыль, блесна"></label>
       <label class="wide">Улов<input type="text" id="fCatch" placeholder="5 окуней, 1 щука ~1,2 кг"></label>
+      <div class="wide gfield">
+        <label for="fCoords">Координаты места</label>
+        <div class="grow"><input type="text" id="fCoords" inputmode="decimal" autocomplete="off" placeholder="56.83890, 60.60570"><button type="button" id="gBtn">Определить</button></div>
+        <span class="msg" id="gMsg"></span>
+      </div>
       <label class="wide">Примечания<textarea id="fNotes" placeholder="Клевало с 7 до 9 у камыша"></textarea></label>
       <div class="wide pfield">
         <span class="lbl">Фото</span>
@@ -200,7 +213,7 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
 
   <div class="tablebox block">
     <table>
-      <thead><tr><th>Дата</th><th>Водоём</th><th>Погода</th><th>Наживка</th><th>Улов</th><th>Примечания</th><th>Фото</th><th></th></tr></thead>
+      <thead><tr><th>Дата</th><th>Водоём</th><th>Погода</th><th>Наживка</th><th>Улов</th><th>Координаты</th><th>Примечания</th><th>Фото</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <div class="empty" id="empty">Пока нет ни одной записи. Заполните форму выше и нажмите «Добавить запись».</div>
@@ -229,7 +242,7 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
 {
   const LS = "rybalka-trips-v1";
   const $ = id => document.getElementById(id);
-  const F = {date:$("fDate"),water:$("fWater"),weather:$("fWeather"),bait:$("fBait"),catch:$("fCatch"),notes:$("fNotes")};
+  const F = {date:$("fDate"),water:$("fWater"),weather:$("fWeather"),bait:$("fBait"),catch:$("fCatch"),coords:$("fCoords"),notes:$("fNotes")};
   let trips = [], editingId = null, confirmId = null, storageOk = true;
 
   function load(){ try{ const raw = localStorage.getItem(LS); const a = raw ? JSON.parse(raw) : []; trips = Array.isArray(a) ? a : []; }catch(e){ storageOk = false; trips = []; } }
@@ -244,6 +257,22 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
   function msg(t,err){ const m=$("msg"); m.textContent=t||""; m.className="msg"+(err?" err":""); }
   function bkMsg(t,err){ const m=$("bkMsg"); m.textContent=t||""; m.className="msg"+(err?" err":""); }
   function el(tag,cls,text,label){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; if(label) e.dataset.l=label; return e; }
+
+  // Координаты
+  function parseCoords(v){ const m=String(v||"").trim().match(/^(-?\d{1,2}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)$/); if(!m) return null;
+    const lat=parseFloat(m[1].replace(",",".")), lon=parseFloat(m[2].replace(",",".")); if(!(Math.abs(lat)<=90&&Math.abs(lon)<=180)) return null; return {lat,lon}; }
+  const fmtCoords=c=>c.lat.toFixed(5)+", "+c.lon.toFixed(5);
+  const mapUrl=c=>"https://yandex.ru/maps/?pt="+c.lon+","+c.lat+"&z=15&l=map";
+  function gMsg(t,err){ const m=$("gMsg"); m.textContent=t||""; m.className="msg"+(err?" err":""); }
+  $("gBtn").onclick=()=>{
+    if(!navigator.geolocation){ gMsg("Этот телефон не умеет определять место. Впишите координаты вручную.",true); return; }
+    const b=$("gBtn"); b.disabled=true; gMsg("Определяю место… Если телефон спросит разрешение, нажмите «Разрешить».");
+    navigator.geolocation.getCurrentPosition(p=>{ b.disabled=false; F.coords.value=fmtCoords({lat:p.coords.latitude,lon:p.coords.longitude});
+        gMsg("Готово, точность около "+Math.round(p.coords.accuracy)+" м."); },
+      e=>{ b.disabled=false; gMsg(e.code===1?"Доступ к геопозиции запрещён. Разрешите его: Настройки → Конфиденциальность → Службы геолокации → Safari (или «Рыбалки») → «При использовании».":
+        e.code===3?"Не успел определить место. Выйдите на открытое место и нажмите ещё раз.":"Не удалось определить место. Попробуйте ещё раз или впишите вручную.",true); },
+      {enableHighAccuracy:true,timeout:20000,maximumAge:30000});
+  };
 
   // Фото: хранятся в памяти телефона (IndexedDB), в записи — только их номера
   let dbp=null;
@@ -300,7 +329,7 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
 
   function render(){
     const q = $("q").value.trim().toLowerCase();
-    const list = trips.filter(t => !q || [t.water,t.weather,t.bait,t.catch,t.notes,t.date].join(" ").toLowerCase().includes(q));
+    const list = trips.filter(t => !q || [t.water,t.weather,t.bait,t.catch,t.notes,t.date,t.coords].join(" ").toLowerCase().includes(q));
     const tb = $("rows"); tb.textContent="";
     for(const t of list){
       const tr=document.createElement("tr");
@@ -309,6 +338,7 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
       tr.appendChild(el("td",null,t.weather||"—","Погода"));
       tr.appendChild(el("td",null,t.bait||"—","Наживка"));
       tr.appendChild(el("td","catch"+(t.catch?"":" none"),t.catch||"без улова","Улов"));
+      const gc=el("td","geo"); if(t.coords){ gc.dataset.l="Координаты"; const c=parseCoords(t.coords); if(c){ const a=el("a",null,t.coords+" — на карте"); a.href=mapUrl(c); a.target="_blank"; a.rel="noopener"; gc.appendChild(a); } else gc.textContent=t.coords; } tr.appendChild(gc);
       tr.appendChild(el("td","notes",t.notes||"","Примечания"));
       const ph=el("td","ph");
       const ids=Array.isArray(t.photos)?t.photos:[];
@@ -355,7 +385,7 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
     renderPending();
   }
   function resetForm(){
-    editingId=null; for(const k in F) F[k].value=""; F.date.value=today(); clearPending();
+    editingId=null; for(const k in F) F[k].value=""; F.date.value=today(); clearPending(); gMsg("");
     $("formTitle").textContent="Новая запись"; $("saveBtn").textContent="Добавить запись"; $("cancelEdit").hidden=true;
   }
   $("cancelEdit").onclick=()=>{resetForm();msg("");render();};
@@ -365,6 +395,7 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
     const data={}; for(const k in F) data[k]=F[k].value.trim();
     if(!data.date){ msg("Укажите дату.",true); F.date.focus(); return; }
     if(!data.water){ msg("Укажите водоём.",true); F.water.focus(); return; }
+    if(data.coords){ const c=parseCoords(data.coords); if(!c){ msg("Не понял координаты. Напишите два числа через запятую, например 56.83890, 60.60570.",true); F.coords.focus(); return; } data.coords=fmtCoords(c); }
     const now=new Date().toISOString(); data.updatedAt=now;
     const tripId=editingId||newId();
     const btn=$("saveBtn"); btn.disabled=true;
@@ -420,7 +451,7 @@ label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg
         const blob=await (await fetch(p.data)).blob(); await pPut({id:String(p.id),tripId:String(p.tripId||""),blob,createdAt:new Date().toISOString()}); dropUrl(String(p.id)); pOk++; }catch(_){} }
       const byId=new Map(trips.map(t=>[t.id,t])); let added=0;
       for(const t of arr){ if(!t||typeof t!=="object"||!t.date) continue;
-        const clean={id:String(t.id||newId())}; for(const k of ["date","water","weather","bait","catch","notes","createdAt","updatedAt"]) if(t[k]!=null) clean[k]=String(t[k]);
+        const clean={id:String(t.id||newId())}; for(const k of ["date","water","weather","bait","catch","coords","notes","createdAt","updatedAt"]) if(t[k]!=null) clean[k]=String(t[k]);
         if(Array.isArray(t.photos)) clean.photos=t.photos.map(String);
         if(!byId.has(clean.id)) added++; byId.set(clean.id,clean); }
       trips=[...byId.values()]; sortTrips();
