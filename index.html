@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Рыбалки"><meta name="theme-color" content="#6e1a2c">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<title>Календарь рыбалок</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lobster&family=Unbounded:wght@500;700&family=Golos+Text:wght@400;500;600&display=swap">
+<style>
+:root{
+  --surface:#6e1a2c; --line:#8c2e42; --fg:#fff; --muted:#f4d3da; --catch:#ffd08a; --danger:#ffc4c4;
+  --ink:#14262a; --ink-muted:#34474c;
+  --display:"Unbounded",system-ui,sans-serif; --body:"Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#b9b7b2 url("linen.jpg") repeat;background-size:480px 480px;color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:22px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:.18em;font-size:clamp(50px,10.5vw,88px)}
+.brand h1{flex:0 1 auto}
+h1{font-family:"Lobster",var(--display);font-weight:400;font-size:clamp(50px,10.5vw,88px);line-height:1.1;margin:0;padding:.05em .08em .12em 0;text-wrap:balance;
+  background:linear-gradient(100deg,#1747c9 0%,#8a1f3a 50%,#1aa7c4 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+  -webkit-text-stroke:1px #000;paint-order:stroke fill}
+.logo{order:2;flex:none;width:1.05em;aspect-ratio:1;max-width:100%;border-radius:22%;border:1.5px solid #000;display:grid;place-items:center;
+  background:linear-gradient(to top right,#1747c9 0%,#1747c9 4%,#7a1c33 22%,#7a1c33 78%,#1aa7c4 96%,#1aa7c4 100%);box-shadow:0 6px 14px -6px rgba(0,0,0,.45)}
+.logo svg{width:72%;height:72%}
+.sub{color:var(--ink-muted);margin:4px 0 0;font-size:17px;font-weight:600}
+.stats{display:flex;gap:18px;font-variant-numeric:tabular-nums}
+.stat b{display:block;font-family:var(--display);font-size:25px;font-weight:700}
+.stat span{font-size:14px;font-weight:600;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.06em}
+.block{background:var(--surface);color:var(--fg);border:1px solid #5a1222;border-radius:12px}
+form.entry{padding:18px;display:grid;gap:14px}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fhead h2{font-family:var(--display);font-weight:500;font-size:16px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}
+label{display:grid;gap:5px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;min-width:0}
+input,textarea{font:inherit;font-size:16px;text-transform:none;letter-spacing:0;color:#2a0d14;background:#fff8f9;border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+input{height:44px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;line-height:normal}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input::placeholder,textarea::placeholder{color:#9a7a82}
+textarea{min-height:64px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible,.btnlike:focus-within{outline:2px solid #fff;outline-offset:1px}
+.wide{grid-column:1/-1}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,.btnlike{font:inherit;font-weight:600;border-radius:8px;padding:9px 16px;min-height:44px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;display:inline-flex;align-items:center}
+button.primary{background:#fff;border-color:#fff;color:var(--surface)}
+button.ghost{background:transparent;border-color:transparent;color:var(--muted);padding:6px 8px;min-height:36px}
+button.danger{color:var(--danger)}
+button:disabled{opacity:.5;cursor:default}
+.msg{font-size:13px;color:var(--muted)}
+.msg.err{color:var(--danger)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.tools input{max-width:320px;background:var(--surface);color:#fff;border-color:#5a1222;height:44px}
+.tools input::placeholder{color:#e8bcc6}
+.tools>.msg{font-size:15px;font-weight:600;color:var(--ink-muted)}
+.tablebox{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.date{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+td.date small{display:block;font-weight:400;color:var(--muted)}
+td.catch{color:var(--catch);font-weight:600}
+td.catch.none{color:var(--muted);font-weight:400}
+td.notes{color:var(--muted);max-width:260px}
+td.ops{white-space:nowrap;text-align:right}
+.empty{padding:36px 18px;text-align:center;color:var(--muted)}
+.confirm{display:inline-flex;gap:6px;align-items:center;font-size:13px}
+.backup{padding:16px 18px;display:grid;gap:10px}
+.backup p{margin:0;color:var(--muted);font-size:14px}
+.foot{margin-top:10px;padding-top:16px;border-top:1px solid rgba(20,38,42,.35);text-align:center;color:var(--ink-muted);font-size:14px;font-weight:600;letter-spacing:.02em;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+label.btnlike{text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@media (max-width:640px){
+  table{min-width:0}
+  thead{display:none}
+  tr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:14px;border-bottom:1px solid var(--line)}
+  tbody tr:last-child{border-bottom:0}
+  td{border:0;padding:2px 0}
+  td.date{grid-column:1}
+  td.ops{grid-column:2;grid-row:1}
+  td:not(.date):not(.ops){grid-column:1/-1}
+  td[data-l]:not(.date):not(.ops)::before{content:attr(data-l) ": ";color:var(--muted);font-weight:400;font-size:13px}
+  td.notes{max-width:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head><body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 4v12" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M32 16c8 6 11 13 11 18H21c0-5 3-12 11-18z" fill="#fff"/><path d="M21 34h22c0 7-5 13-11 16-6-3-11-9-11-16z" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><path d="M8 52q6-4 12 0M44 52q6-4 12 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span><h1>Календарь рыбалок</h1></div>
+      <p class="sub">Записывайте каждый выезд: где, в какую погоду, на что и сколько поймали.</p>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="sTrips">0</b><span>выездов</span></div>
+      <div class="stat"><b id="sYear">0</b><span>в этом году</span></div>
+      <div class="stat"><b id="sWater">—</b><span>частый водоём</span></div>
+    </div>
+  </header>
+
+  <form class="entry block" id="form" novalidate>
+    <div class="fhead"><h2 id="formTitle">Новая запись</h2><button type="button" class="ghost" id="cancelEdit" hidden>Отменить правку</button></div>
+    <div class="grid">
+      <label>Дата<input type="date" id="fDate" required></label>
+      <label>Водоём<input type="text" id="fWater" list="waters" placeholder="оз. Шарташ" required></label>
+      <label>Погода<input type="text" id="fWeather" placeholder="+8°, пасмурно, ветер З 3 м/с"></label>
+      <label>Наживка<input type="text" id="fBait" list="baits" placeholder="мотыль, блесна"></label>
+      <label class="wide">Улов<input type="text" id="fCatch" placeholder="5 окуней, 1 щука ~1,2 кг"></label>
+      <label class="wide">Примечания<textarea id="fNotes" placeholder="Клевало с 7 до 9 у камыша"></textarea></label>
+    </div>
+    <div class="actions">
+      <button type="submit" class="primary" id="saveBtn">Добавить запись</button>
+      <span class="msg" id="msg" aria-live="polite"></span>
+    </div>
+    <datalist id="waters"></datalist><datalist id="baits"></datalist>
+  </form>
+
+  <div class="tools">
+    <input type="search" id="q" placeholder="Поиск по водоёму, наживке, улову…" aria-label="Поиск">
+    <span class="msg" id="count"></span>
+  </div>
+
+  <div class="tablebox block">
+    <table>
+      <thead><tr><th>Дата</th><th>Водоём</th><th>Погода</th><th>Наживка</th><th>Улов</th><th>Примечания</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty">Пока нет ни одной записи. Заполните форму выше и нажмите «Добавить запись».</div>
+  </div>
+
+  <section class="backup block">
+    <div class="fhead"><h2>Резервная копия</h2></div>
+    <p>Записи хранятся только в этом телефоне. Время от времени сохраняйте их в файл, чтобы не потерять при смене или сбросе телефона.</p>
+    <div class="actions">
+      <button type="button" id="bkSave">Сохранить в файл</button>
+      <label class="btnlike" for="bkFile">Загрузить из файла</label><input type="file" id="bkFile" class="vh" accept=".json,application/json">
+    </div>
+    <p class="msg" id="bkMsg" aria-live="polite"></p>
+  </section>
+
+  <footer class="foot">IGORYCH &amp; Company//БЕЛКА-fishing//forester99955@gmail.com</footer>
+</div>
+
+<script>
+{
+  const LS = "rybalka-trips-v1";
+  const $ = id => document.getElementById(id);
+  const F = {date:$("fDate"),water:$("fWater"),weather:$("fWeather"),bait:$("fBait"),catch:$("fCatch"),notes:$("fNotes")};
+  let trips = [], editingId = null, confirmId = null, storageOk = true;
+
+  function load(){ try{ const raw = localStorage.getItem(LS); const a = raw ? JSON.parse(raw) : []; trips = Array.isArray(a) ? a : []; }catch(e){ storageOk = false; trips = []; } }
+  function persist(){ try{ localStorage.setItem(LS, JSON.stringify(trips)); return true; }catch(e){ return false; } }
+  function sortTrips(){ trips.sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||"").localeCompare(a.createdAt||"")); }
+  const newId = () => "t" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+  const today = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+  F.date.value = today();
+  const WD = ["вс","пн","вт","ср","чт","пт","сб"];
+  function fmt(iso){ if(!iso) return {d:"—",w:""}; const [y,m,dd]=iso.split("-"); const dt=new Date(+y,+m-1,+dd); return {d:dd+"."+m+"."+y, w:WD[dt.getDay()]||""}; }
+  function msg(t,err){ const m=$("msg"); m.textContent=t||""; m.className="msg"+(err?" err":""); }
+  function bkMsg(t,err){ const m=$("bkMsg"); m.textContent=t||""; m.className="msg"+(err?" err":""); }
+  function el(tag,cls,text,label){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; if(label) e.dataset.l=label; return e; }
+
+  function render(){
+    const q = $("q").value.trim().toLowerCase();
+    const list = trips.filter(t => !q || [t.water,t.weather,t.bait,t.catch,t.notes,t.date].join(" ").toLowerCase().includes(q));
+    const tb = $("rows"); tb.textContent="";
+    for(const t of list){
+      const tr=document.createElement("tr");
+      const f=fmt(t.date); const td=el("td","date",f.d); td.appendChild(el("small",null,f.w)); tr.appendChild(td);
+      tr.appendChild(el("td",null,t.water||"—","Водоём"));
+      tr.appendChild(el("td",null,t.weather||"—","Погода"));
+      tr.appendChild(el("td",null,t.bait||"—","Наживка"));
+      tr.appendChild(el("td","catch"+(t.catch?"":" none"),t.catch||"без улова","Улов"));
+      tr.appendChild(el("td","notes",t.notes||"","Примечания"));
+      const ops=el("td","ops");
+      if(confirmId===t.id){
+        const c=el("span","confirm","Удалить?");
+        const y=el("button","ghost danger","Да"); y.type="button"; y.onclick=()=>remove(t.id);
+        const n=el("button","ghost","Нет"); n.type="button"; n.onclick=()=>{confirmId=null;render();};
+        c.append(y,n); ops.appendChild(c);
+      } else {
+        const e=el("button","ghost","Изменить"); e.type="button"; e.onclick=()=>startEdit(t);
+        const d=el("button","ghost danger","Удалить"); d.type="button"; d.onclick=()=>{confirmId=t.id;render();};
+        ops.append(e,d);
+      }
+      tr.appendChild(ops); tb.appendChild(tr);
+    }
+    const emp=$("empty");
+    if(!storageOk){ emp.hidden=false; emp.textContent="Телефон не даёт этому приложению хранить записи. Выключите режим «Частный доступ» в браузере и откройте приложение снова."; }
+    else if(!trips.length){ emp.hidden=false; emp.textContent="Пока нет ни одной записи. Заполните форму выше и нажмите «Добавить запись»."; }
+    else if(!list.length){ emp.hidden=false; emp.textContent="Ничего не найдено по запросу."; }
+    else emp.hidden=true;
+    $("count").textContent = q ? "Найдено: "+list.length+" из "+trips.length : "";
+    $("sTrips").textContent=trips.length;
+    const y=String(new Date().getFullYear());
+    $("sYear").textContent=trips.filter(t=>(t.date||"").startsWith(y)).length;
+    const cnt={}; trips.forEach(t=>{ if(t.water) cnt[t.water]=(cnt[t.water]||0)+1; });
+    const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]; $("sWater").textContent=top?top[0]:"—";
+    fill("waters",trips.map(t=>t.water)); fill("baits",trips.map(t=>t.bait));
+  }
+  function fill(id,vals){ const dl=$(id); dl.textContent=""; [...new Set(vals.filter(Boolean))].slice(0,40).forEach(v=>{const o=document.createElement("option");o.value=v;dl.appendChild(o);}); }
+
+  function startEdit(t){
+    editingId=t.id; confirmId=null;
+    for(const k in F) F[k].value=t[k]||"";
+    $("formTitle").textContent="Правка записи"; $("saveBtn").textContent="Сохранить изменения"; $("cancelEdit").hidden=false;
+    msg(""); $("form").scrollIntoView({behavior:"smooth",block:"start"}); F.water.focus({preventScroll:true}); render();
+  }
+  function resetForm(){
+    editingId=null; for(const k in F) F[k].value=""; F.date.value=today();
+    $("formTitle").textContent="Новая запись"; $("saveBtn").textContent="Добавить запись"; $("cancelEdit").hidden=true;
+  }
+  $("cancelEdit").onclick=()=>{resetForm();msg("");render();};
+
+  $("form").addEventListener("submit", e=>{
+    e.preventDefault();
+    const data={}; for(const k in F) data[k]=F[k].value.trim();
+    if(!data.date){ msg("Укажите дату.",true); F.date.focus(); return; }
+    if(!data.water){ msg("Укажите водоём.",true); F.water.focus(); return; }
+    const now=new Date().toISOString(); data.updatedAt=now;
+    const before=JSON.stringify(trips);
+    if(editingId){ const i=trips.findIndex(t=>t.id===editingId); if(i>=0) trips[i]=Object.assign({},trips[i],data); }
+    else trips.push(Object.assign({id:newId(),createdAt:now},data));
+    sortTrips();
+    if(!persist()){ trips=JSON.parse(before); msg("Не удалось сохранить: память телефона недоступна или переполнена.",true); render(); return; }
+    msg(editingId?"Изменения сохранены.":"Запись добавлена.");
+    resetForm(); render();
+  });
+
+  function remove(id){
+    confirmId=null;
+    trips=trips.filter(t=>t.id!==id);
+    persist(); if(editingId===id) resetForm(); msg("Запись удалена."); render();
+  }
+
+  $("q").addEventListener("input",render);
+
+  // Резервная копия
+  $("bkSave").onclick=async()=>{
+    const data=JSON.stringify({app:"rybalka",version:1,savedAt:new Date().toISOString(),trips},null,1);
+    const name="Рыбалки "+today()+".json";
+    try{
+      const file=new File([data],name,{type:"application/json"});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:name}); bkMsg("Готово. Выберите «Сохранить в Файлы» или отправьте файл себе."); return; }
+    }catch(e){ if(e&&e.name==="AbortError") return; }
+    try{ const u=URL.createObjectURL(new Blob([data],{type:"application/json"})),a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); bkMsg("Файл сохранён в «Загрузки»."); }
+    catch(e){ bkMsg("Не получилось сохранить файл.",true); }
+  };
+  $("bkFile").addEventListener("change",e=>{
+    const f=e.target.files&&e.target.files[0]; if(!f) return;
+    const rd=new FileReader();
+    rd.onload=()=>{
+      let o; try{ o=JSON.parse(rd.result); }catch(_){ bkMsg("Этот файл не похож на копию рыбалок. Выберите файл, сохранённый из этого приложения.",true); return; }
+      const arr=Array.isArray(o)?o:(o&&Array.isArray(o.trips)?o.trips:null);
+      if(!arr){ bkMsg("В файле нет записей о рыбалках.",true); return; }
+      const byId=new Map(trips.map(t=>[t.id,t])); let added=0;
+      for(const t of arr){ if(!t||typeof t!=="object"||!t.date) continue;
+        const clean={id:String(t.id||newId())}; for(const k of ["date","water","weather","bait","catch","notes","createdAt","updatedAt"]) if(t[k]!=null) clean[k]=String(t[k]);
+        if(!byId.has(clean.id)) added++; byId.set(clean.id,clean); }
+      trips=[...byId.values()]; sortTrips();
+      if(!persist()){ bkMsg("Не удалось сохранить записи из файла.",true); load(); render(); return; }
+      bkMsg("Загружено из файла. Новых записей: "+added+"."); render();
+    };
+    rd.readAsText(f); e.target.value="";
+  });
+
+  // Значок по высоте названия
+  const h1=document.querySelector(".brand h1"), logo=document.querySelector(".logo");
+  const fit=()=>{ const r=document.createRange(); r.selectNodeContents(h1); const rs=r.getClientRects(); if(!rs.length) return;
+    let top=Infinity,bot=-Infinity; for(const x of rs){ if(x.height){ top=Math.min(top,x.top); bot=Math.max(bot,x.bottom); } }
+    const h=Math.round(bot-top); if(h>0){ logo.style.width=h+"px"; logo.style.height=h+"px"; } };
+  const logoRO=new ResizeObserver(fit); logoRO.observe(h1);
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit);
+
+  load(); sortTrips(); render(); fit();
+  addEventListener("storage",ev=>{ if(ev.key===LS){ load(); sortTrips(); render(); } });
+  if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+  try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(e){}
+}
+</script>
+</body></html>

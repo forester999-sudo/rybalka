@@ -1,0 +1,16 @@
+{
+  "name": "Календарь рыбалок",
+  "short_name": "Рыбалки",
+  "description": "Журнал рыбалок: дата, водоём, погода, наживка, улов и примечания",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#b9b7b2",
+  "theme_color": "#6e1a2c",
+  "icons": [
+    {"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
